@@ -1,23 +1,22 @@
-export const dynamic = 'force-dynamic';
+ import { Suspense } from 'react';
+import { connection } from 'next/server';
 
-async function getHealthStatus() {
+async function HealthStatusCard() {
+  await connection();
+
   const res = await fetch('https://jsonplaceholder.typicode.com/todos/1', {
     cache: 'no-store',
   });
 
-  return {
+  const health = {
     status: res.ok ? 'healthy' : 'degraded',
     timestamp: new Date().toISOString(),
     environment: process.env.NEXT_PUBLIC_APP_ENV || 'development',
     externalOk: res.ok,
   };
-}
-
-export default async function HealthPage() {
-  const health = await getHealthStatus();
 
   return (
-    <section className="mx-auto max-w-2xl space-y-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm">
+    <>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">System Health Check</h1>
         <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold uppercase text-emerald-800">
@@ -40,6 +39,16 @@ export default async function HealthPage() {
           </dd>
         </div>
       </dl>
+    </>
+  );
+}
+
+export default function HealthPage() {
+  return (
+    <section className="mx-auto max-w-2xl space-y-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-sm">
+      <Suspense fallback={<p className="text-sm text-[var(--text-secondary)]">Checking system health...</p>}>
+        <HealthStatusCard />
+      </Suspense>
     </section>
   );
 }
