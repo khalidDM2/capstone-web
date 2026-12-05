@@ -6,6 +6,7 @@ const navLinks = [
   { href: '/tasks', label: 'Tasks' },
   { href: '/settings', label: 'Settings' },
   { href: '/health', label: 'Health' },
+  { href: "/chat", label: "AI Chat" },
 ];
 
 export default function Navbar() {
