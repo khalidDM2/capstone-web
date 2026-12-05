@@ -15,3 +15,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+## Visual Style
+Fonts: Plus Jakarta Sans (headings) and Inter (body); Palette: #F8FAFC background, #FFFFFF surface, #0F172A text, #2563EB accent.
+Mood: A quiet, editorial studio frame with generous whitespace and subtle borders so live software screenshots remain the loudest element on the page.
