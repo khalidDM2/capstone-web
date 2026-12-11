@@ -1,4 +1,4 @@
-'use client';
+ 'use client';
 
 type MetaToolPart = {
   type: 'tool-analyzeMeta';
@@ -39,30 +39,45 @@ export function MetaAuditCard({ part }: { part: MetaToolPart }) {
     );
   }
 
-  // 2. INPUT-STREAMING STATE
-  if (part.state === 'input-streaming') {
+  // 2 & 3. LAYOUT-MATCHED SKELETON (input-streaming & input-available — Zero CLS)
+  if (part.state === 'input-streaming' || part.state === 'input-available') {
     return (
-      <div className="my-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 transition-all duration-200">
-        <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-          <span>Preparing URL audit…</span>
+      <div
+        aria-busy="true"
+        aria-live="polite"
+        className="my-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200"
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
+              <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">
+                {part.state === 'input-streaming'
+                  ? 'Preparing URL audit…'
+                  : 'Fetching live meta tags…'}
+              </p>
+            </div>
+            <p className="mt-0.5 truncate font-mono text-xs text-slate-600">
+              {part.input?.url ?? 'Parsing target URL...'}
+            </p>
+          </div>
+          <div className="h-10 w-16 shrink-0 animate-pulse rounded-lg bg-slate-100" />
         </div>
-        <p className="mt-1 truncate font-mono text-xs text-slate-700">
-          {part.input?.url ?? 'Parsing target URL...'}
-        </p>
-      </div>
-    );
-  }
 
-  // 3. INPUT-AVAILABLE STATE
-  if (part.state === 'input-available') {
-    return (
-      <div className="my-3 rounded-xl border border-blue-200 bg-blue-50/60 p-4 transition-all duration-200">
-        <div className="flex items-center gap-2 text-xs font-semibold text-blue-700">
-          <span className="h-3 w-3 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-          <span>Fetching live meta tags…</span>
-        </div>
-        <p className="mt-1 truncate font-mono text-xs text-blue-900">{part.input?.url}</p>
+        <dl className="mt-3 space-y-2 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <dt className="font-medium text-slate-400">Title Tag (40 pts)</dt>
+            <dd className="h-4 w-36 animate-pulse rounded bg-slate-100" />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <dt className="font-medium text-slate-400">Meta Description (40 pts)</dt>
+            <dd className="h-4 w-44 animate-pulse rounded bg-slate-100" />
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <dt className="font-medium text-slate-400">Open Graph Image (20 pts)</dt>
+            <dd className="h-4 w-16 animate-pulse rounded bg-slate-100" />
+          </div>
+        </dl>
       </div>
     );
   }
@@ -79,13 +94,13 @@ export function MetaAuditCard({ part }: { part: MetaToolPart }) {
   return (
     <div className="my-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-all duration-200">
       <div className="flex items-center justify-between gap-4 border-b border-slate-100 pb-3">
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
             SEO &amp; Social Meta Audit
           </p>
-          <p className="truncate font-mono text-xs text-slate-700">{data.url}</p>
+          <p className="mt-0.5 truncate font-mono text-xs text-slate-700">{data.url}</p>
         </div>
-        <div className={`rounded-lg px-3 py-1.5 text-right ${scoreColor}`}>
+        <div className={`shrink-0 rounded-lg px-3 py-1.5 text-right ${scoreColor}`}>
           <span className="text-lg font-bold">{data.score}</span>
           <span className="text-xs">/100</span>
         </div>
