@@ -1,44 +1,24 @@
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
-import { AI_CONFIG } from "@/lib/ai-config";
+import { createGroq } from '@ai-sdk/groq';
+import { convertToModelMessages, stepCountIs, streamText, UIMessage } from 'ai';
+import { analyzeMetaTool } from '@/lib/tools/analyzeMeta';
 
-// Allow up to 30s for longer streaming responses on Vercel
-export const maxDuration = 30;
+const groq = createGroq({
+  apiKey: process.env.GROQ_API_KEY,
+});
 
-export async function POST(request: Request) {
-  try {
-    const body = (await request.json()) as { messages?: UIMessage[] };
+export async function POST(req: Request) {
+  const { messages }: { messages: UIMessage[] } = await req.json();
 
-    if (!Array.isArray(body.messages)) {
-      return Response.json(
-        { error: "Invalid request payload: 'messages' array is required." },
-        { status: 400 }
-      );
-    }
+  const result = streamText({
+    model: groq('openai/gpt-oss-120b'),
+    system:
+      'You are a helpful portfolio assistant for Khalid. When a user asks you to audit, check, or inspect a URL, call the analyzeMeta tool and then briefly summarize the score.',
+    messages: await convertToModelMessages(messages),
+    tools: {
+      analyzeMeta: analyzeMetaTool,
+    },
+    stopWhen: stepCountIs(3),
+  });
 
-    // Trim conversation history to the latest 20 messages to control latency and token cost
-    const recentMessages = body.messages.slice(-20);
-
-    const result = streamText({
-      model: AI_CONFIG.model,
-      system: AI_CONFIG.systemPrompt,
-      messages: await convertToModelMessages(recentMessages),
-      maxOutputTokens: AI_CONFIG.maxOutputTokens,
-      temperature: AI_CONFIG.temperature,
-      // Propagate client abort signal when user clicks Stop or disconnects
-      abortSignal: request.signal,
-    });
-
-    return result.toUIMessageStreamResponse({
-      onError: (err) => {
-        console.error("[/api/chat] Anthropic stream error:", err);
-        return err instanceof Error ? err.message : String(err);
-      },
-    });
-  } catch (error) {
-    console.error("[/api/chat] Streaming error:", error);
-    return Response.json(
-      { error: "Unable to stream response right now. Please try again." },
-      { status: 500 }
-    );
-  }
+  return result.toUIMessageStreamResponse();
 }
