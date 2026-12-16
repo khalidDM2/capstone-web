@@ -1,151 +1,126 @@
-'use client';
+ 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { useChat } from '@ai-sdk/react';
-import { StreamingMarkdown } from './StreamingMarkdown';
 import { MetaAuditCard } from './MetaAuditCard';
 
-const STARTER_PROMPTS = [
+const QUICK_TESTS = [
   {
-    label: 'Audit Live Portfolio',
-    prompt: 'Audit meta tags for https://capstone-web-f8o7.vercel.app',
+    label: '1. Audit My Site',
+    prompt: 'Audit https://capstone-web-f8o7.vercel.app',
   },
   {
-    label: 'Test Broken URL Error',
-    prompt: 'Audit meta tags for https://invalid-url-test.example',
+    label: '2. Compare 2 Sites',
+    prompt: 'Compare https://capstone-web-f8o7.vercel.app with https://vercel.com',
+  },
+  {
+    label: '3. Test Security Block',
+    prompt: 'Audit http://localhost:3000',
   },
 ];
 
-function formatFriendlyError(error: Error): { title: string; detail: string } {
-  const msg = error.message || '';
-  if (msg.includes('429') || msg.toLowerCase().includes('rate limit')) {
-    return {
-      title: 'Rate limit reached (429)',
-      detail: 'The AI provider is temporarily throttling requests. Wait a few seconds and retry your last message.',
-    };
-  }
-  if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('network')) {
-    return {
-      title: 'Network connection interrupted',
-      detail: 'Your connection dropped before the stream finished. Check your internet and retry.',
-    };
-  }
-  return {
-    title: 'Response interrupted',
-    detail: msg || 'The stream ended unexpectedly before completing.',
-  };
-}
-
-export function StreamingChat() {
-  const { messages, sendMessage, regenerate, stop, status, error, clearError } = useChat();
+export default function StreamingChat() {
   const [input, setInput] = useState('');
-  const [isRetrying, setIsRetrying] = useState(false);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const { messages, sendMessage, status, error, regenerate } = useChat();
 
   const isLoading = status === 'submitted' || status === 'streaming';
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages.length, status]);
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = input.trim();
-    if (!trimmed || isLoading) return;
-    if (error) clearError();
-    sendMessage({ text: trimmed });
+    if (!input.trim() || isLoading) return;
+    sendMessage({ text: input });
     setInput('');
   };
 
-  const handleRetry = async () => {
-    if (isLoading || isRetrying) return;
-    setIsRetrying(true);
-    try {
-      await regenerate();
-    } finally {
-      setIsRetrying(false);
-    }
-  };
-
-  const friendlyError = error ? formatFriendlyError(error) : null;
-
   return (
-    <div className="mx-auto flex h-[calc(100dvh-2rem)] max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-sm sm:h-[82dvh]">
+    <div className="flex flex-col h-[calc(100vh-4rem)] max-w-3xl mx-auto p-4 text-zinc-100">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-6 sm:py-4">
-        <div>
-          <h1 className="text-base font-semibold text-slate-900">
-            AI Portfolio Assistant &amp; Meta Auditor
-          </h1>
-          <p className="text-xs text-slate-500">
-            Powered by Groq &amp; Vercel AI SDK Generative UI
-          </p>
-        </div>
-        {isLoading && (
-          <button
-            type="button"
-            onClick={() => stop()}
-            className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100"
-          >
-            Stop
-          </button>
-        )}
+      <div className="border-b border-zinc-800 pb-3 mb-4">
+        <h1 className="text-lg font-semibold">Portfolio & Web SEO/Meta Scout</h1>
+        <p className="text-xs text-zinc-400">
+          Audits live URLs for SEO & Open Graph tags and drafts copy-ready HTML fixes.
+        </p>
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+      <div className="flex-1 overflow-y-auto space-y-4 pr-1">
         {messages.length === 0 && (
-          <div className="my-8 space-y-4 text-center">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-slate-800">
-                No audit history yet — inspect any public URL
-              </p>
-              <p className="text-xs text-slate-500">
-                Choose a starter prompt below or paste any https:// link to check its SEO and social tags.
-              </p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              {STARTER_PROMPTS.map((item) => (
-                <button
-                  key={item.prompt}
-                  type="button"
-                  onClick={() => sendMessage({ text: item.prompt })}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-100"
-                >
-                  {item.label}: <span className="font-mono text-slate-500">{item.prompt.replace('Audit meta tags for ', '')}</span>
-                </button>
-              ))}
-            </div>
+          <div className="text-center text-zinc-400 text-sm py-12 border border-dashed border-zinc-800 rounded-xl">
+            Click one of the quick-test buttons below or paste any public URL to audit.
           </div>
         )}
 
-        {messages.map((message) => (
+        {messages.map((m) => (
           <div
-            key={message.id}
-            className={`flex ${
-              message.role === 'user' ? 'justify-end' : 'justify-start'
+            key={m.id}
+            className={`flex flex-col ${
+              m.role === 'user' ? 'items-end' : 'items-start'
             }`}
           >
             <div
-              className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm sm:max-w-[85%] ${
-                message.role === 'user'
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-100 bg-slate-50 text-slate-900'
+              className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                m.role === 'user'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-zinc-900 border border-zinc-800 text-zinc-100'
               }`}
             >
-              {message.parts.map((part, index) => {
+              {m.parts.map((part, idx) => {
+                // Standard text response
                 if (part.type === 'text') {
-                  return message.role === 'user' ? (
-                    <p key={index} className="whitespace-pre-wrap">
+                  return (
+                    <div key={idx} className="whitespace-pre-wrap">
                       {part.text}
-                    </p>
-                  ) : (
-                    <StreamingMarkdown key={index} content={part.text} />
+                    </div>
                   );
                 }
 
+                // Single URL Meta Audit Tool Card
                 if (part.type === 'tool-analyzeMeta') {
-                  return <MetaAuditCard key={part.toolCallId} part={part as any} />;
+                  return (
+                    <div key={idx} className="my-2">
+                      <MetaAuditCard
+                        state={part.state}
+                        output={part.output as Record<string, unknown> | undefined}
+                        errorText={part.errorText}
+                      />
+                    </div>
+                  );
+                }
+
+                // Two-URL Comparison Tool Card
+                if (part.type === 'tool-comparePages') {
+                  if (part.state === 'input-streaming' || part.state === 'input-available') {
+                    return (
+                      <div
+                        key={idx}
+                        className="my-2 p-3 rounded-xl border border-zinc-800 bg-zinc-950 animate-pulse text-xs text-zinc-400"
+                      >
+                        Comparing both webpages side-by-side...
+                      </div>
+                    );
+                  }
+                  if (part.state === 'output-error') {
+                    return (
+                      <div
+                        key={idx}
+                        className="my-2 p-3 rounded-xl border border-red-800/60 bg-red-950/40 text-xs text-red-300"
+                      >
+                        Comparison error: {part.errorText || 'Failed to fetch one of the URLs.'}
+                      </div>
+                    );
+                  }
+                  if (part.state === 'output-available' && part.output) {
+                    const data = part.output as {
+                      target: Record<string, unknown>;
+                      reference: Record<string, unknown>;
+                    };
+                    return (
+                      <div key={idx} className="my-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <MetaAuditCard state="output-available" output={data.target} />
+                        <MetaAuditCard state="output-available" output={data.reference} />
+                      </div>
+                    );
+                  }
                 }
 
                 return null;
@@ -153,68 +128,53 @@ export function StreamingChat() {
             </div>
           </div>
         ))}
-
-        {/* Pending Thinking Skeleton (before first token arrives) */}
-        {status === 'submitted' && (
-          <div className="flex justify-start">
-            <div className="w-64 space-y-2 rounded-2xl border border-slate-100 bg-slate-50 p-4">
-              <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200" />
-              <div className="h-3 w-1/2 animate-pulse rounded bg-slate-200" />
-            </div>
-          </div>
-        )}
-
-        {/* Designed Error State + Stateful Retry Button */}
-        {friendlyError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-red-200 bg-red-50/90 p-4 text-red-950 transition-all duration-200"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-red-700">
-                  {friendlyError.title}
-                </p>
-                <p className="text-xs text-red-800">{friendlyError.detail}</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleRetry}
-                disabled={isLoading || isRetrying}
-                className="shrink-0 rounded-lg bg-red-700 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isRetrying || isLoading ? 'Retrying last message…' : 'Retry last message'}
-              </button>
-            </div>
-          </div>
-        )}
-
-        <div ref={bottomRef} />
       </div>
 
-      {/* Input Form with Mobile Safe-Area Padding */}
-      <form
-        onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-slate-100 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-4"
-      >
+      {/* Network / Stream Error Banner with Retry */}
+      {error && (
+        <div className="my-2 p-3 rounded-xl border border-red-800 bg-red-950/50 flex items-center justify-between text-xs text-red-200">
+          <span>Connection interrupted: {error.message}</span>
+          <button
+            type="button"
+            onClick={() => regenerate()}
+            className="px-3 py-1 rounded-lg bg-red-700 hover:bg-red-600 text-white font-medium"
+          >
+            Retry last message
+          </button>
+        </div>
+      )}
+
+      {/* Quick-Test Shortcut Buttons */}
+      <div className="flex flex-wrap gap-2 mt-3 mb-2">
+        {QUICK_TESTS.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            disabled={isLoading}
+            onClick={() => sendMessage({ text: item.prompt })}
+            className="px-3 py-1.5 text-xs font-medium rounded-full border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 disabled:opacity-50 transition"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Input Form */}
+      <form onSubmit={handleSubmit} className="flex gap-2">
         <input
-          type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Audit a URL (e.g., https://capstone-web-f8o7.vercel.app)..."
-          disabled={isLoading}
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none disabled:opacity-50 sm:text-sm"
+          placeholder="Paste a URL to audit (e.g. https://capstone-web-f8o7.vercel.app)..."
+          className="flex-1 rounded-xl bg-zinc-900 border border-zinc-700 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-blue-500"
         />
         <button
           type="submit"
           disabled={isLoading || !input.trim()}
-          className="shrink-0 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-slate-800 disabled:opacity-50 sm:px-5"
+          className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-sm font-medium text-white transition"
         >
-          {isLoading ? 'Running…' : 'Send'}
+          {isLoading ? 'Running...' : 'Send'}
         </button>
       </form>
     </div>
   );
 }
-
-export default StreamingChat;
