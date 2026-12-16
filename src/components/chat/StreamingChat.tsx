@@ -19,7 +19,7 @@ const QUICK_TESTS = [
   },
 ];
 
-export default function StreamingChat() {
+export function StreamingChat() {
   const [input, setInput] = useState('');
   const { messages, sendMessage, status, error, regenerate } = useChat();
 
