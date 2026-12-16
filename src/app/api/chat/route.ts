@@ -1,4 +1,4 @@
-import { groq } from '@ai-sdk/groq';
+ import { groq } from '@ai-sdk/groq';
 import { streamText, convertToModelMessages, stepCountIs } from 'ai';
 import { analyzeMeta, comparePages } from '@/lib/tools/analyzeMeta';
 
@@ -18,18 +18,36 @@ STRICT RULES & GUARDRAILS:
 - Never claim to modify files, push code to GitHub, or deploy changes directly; only output copy-ready HTML snippets for the user to review and apply.`;
 
 export async function POST(req: Request) {
-  const { messages } = await req.json();
+  try {
+    if (!process.env.GROQ_API_KEY) {
+      return new Response('Missing GROQ_API_KEY in environment variables.', { status: 500 });
+    }
 
-  const result = streamText({
-    model: groq('llama-3.3-70b-versatile'),
-    system: SYSTEM_PROMPT,
-    messages: await convertToModelMessages(messages),
-    tools: {
-      analyzeMeta,
-      comparePages,
-    },
-    stopWhen: stepCountIs(5),
-  });
+    const { messages } = await req.json();
 
-  return result.toUIMessageStreamResponse();
+    const result = streamText({
+      model: groq('llama-3.3-70b-versatile'),
+      system: SYSTEM_PROMPT,
+      messages: await convertToModelMessages(messages),
+      tools: {
+        analyzeMeta,
+        comparePages,
+      },
+      stopWhen: stepCountIs(5),
+    });
+
+    return result.toUIMessageStreamResponse({
+      onError: (error) => {
+        console.error('Stream Error:', error);
+        if (error instanceof Error) {
+          return `${error.name}: ${error.message}`;
+        }
+        return String(error);
+      },
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? `${err.name}: ${err.message}` : 'Unknown server error';
+    console.error('Chat API Error:', err);
+    return new Response(message, { status: 500 });
+  }
 }
